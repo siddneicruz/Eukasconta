@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { UserRound, LogOut, Loader2, ShieldCheck, Share2, BellRing, Bell, Info, MailCheck, CloudOff, DatabaseBackup, KeyRound, CloudDownload, CloudUpload, Clock } from 'lucide-react';
 import type { CloudApi } from '../services/useCloud';
 import type { BackupApi } from '../services/useCloudBackup';
@@ -6,6 +6,7 @@ import ConfirmDialog from './ConfirmDialog';
 import Switch from './Switch';
 import PrivacyPolicy from './PrivacyPolicy';
 import { deleteMyAccount } from '../services/cloudService';
+import { fetchReadStatus } from '../services/rewardVideo';
 import { agoText, parseWhen, useNow, whenText } from '../services/lastWhen';
 
 interface Props {
@@ -23,6 +24,9 @@ const RADII = [2, 5, 8, 15, 30];
 
 const CloudAccountPanel: React.FC<Props> = ({ cloud, backup, onOpenAlerts }) => {
   const [mode, setMode] = useState<'in' | 'up'>('in');
+  const [isAdmin, setIsAdmin] = useState(false);
+  const signedIn = !!cloud.user;
+  useEffect(() => { if (!signedIn) { setIsAdmin(false); return; } let on = true; fetchReadStatus().then(s => { if (on) setIsAdmin(!!s?.admin); }); return () => { on = false; }; }, [signedIn]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -162,6 +166,11 @@ const CloudAccountPanel: React.FC<Props> = ({ cloud, backup, onOpenAlerts }) => 
             <LogOut className="w-4 h-4" /> Sair
           </button>
         </div>
+        {isAdmin && (
+          <button onClick={() => window.dispatchEvent(new Event('ek-open-admin'))} data-testid="open-admin" className="mt-3 w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-zinc-200 text-[11px] font-bold uppercase tracking-[0.08em]">
+            <span className="flex items-center gap-3"><ShieldCheck className="w-4 h-4" /> Painel do administrador</span>
+          </button>
+        )}
         <button onClick={onOpenAlerts} className="mt-6 w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-luxury-gold/10 border border-luxury-gold/30 text-luxury-gold text-[11px] font-bold uppercase tracking-[0.08em] hover:bg-luxury-gold/20 transition-all">
           <span className="flex items-center gap-3"><Bell className="w-4 h-4" /> Avisos e alertas</span>
           {cloud.unread > 0 && <span className="px-2.5 py-0.5 rounded-full bg-luxury-gold text-black text-xs">{cloud.unread} novo{cloud.unread > 1 ? 's' : ''}</span>}

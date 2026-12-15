@@ -83,6 +83,7 @@ import { markFileBackup } from './services/lastWhen';
 import { App as CapApp } from '@capacitor/app';
 import { isNativeApp, WEB_LOGIN_REQUIRED } from './services/platform';
 import WebLoginGate from './components/WebLoginGate';
+import AdminDashboard from './components/AdminDashboard';
 import { STORAGE_FULL_EVENT } from './services/storageGuard';
 import { AppMark, BrandName } from './components/Brand';
 import { HomeShortcuts } from './components/V2Extras';
@@ -262,6 +263,13 @@ const App: React.FC = () => {
   const [alignOpen, setAlignOpen] = useState(false);
   // Leituras grátis do dia acabaram: o servidor avisa e o app oferece o vídeo para liberar mais uma.
   const [showReward, setShowReward] = useState(false);
+  // Painel do administrador (só abre dados para a conta de administrador; o banco recusa as outras)
+  const [showAdmin, setShowAdmin] = useState(() => { try { return window.location.hash === '#admin'; } catch { return false; } });
+  useEffect(() => {
+    const on = () => setShowAdmin(true);
+    window.addEventListener('ek-open-admin', on);
+    return () => window.removeEventListener('ek-open-admin', on);
+  }, []);
   useEffect(() => {
     const on = () => setShowReward(true);
     window.addEventListener('ek-need-credit', on);
@@ -1634,6 +1642,7 @@ const App: React.FC = () => {
 
       <ScrollUpButton resetKey={view} />
       {showReward && <RewardVideoSheet onClose={() => setShowReward(false)} />}
+      {showAdmin && cloud.user && <AdminDashboard onClose={() => { setShowAdmin(false); try { if (window.location.hash === '#admin') history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* ok */ } }} />}
 
       <ScanProgressChip hidden={view === 'scanner'} onOpen={() => setView('scanner')} />
 
