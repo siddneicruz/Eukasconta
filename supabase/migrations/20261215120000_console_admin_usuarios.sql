@@ -1,0 +1,3 @@
+-- Console do administrador: gestão de usuários, consumo e auditoria. Só leitura, exceto admin_adjust_credits (limitado e registrado).
+-- Aplicado no banco por migração (tabela admin_audit_log; funções _assert_admin, admin_users, admin_user_detail, admin_adjust_credits, admin_audit).
+-- Todas as funções exigem profiles.role = 'admin' e não têm acesso para anon.
