@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Terminal, Sparkles, Bell, Map as MapIcon, ShoppingCart, KeyRound } from 'lucide-react';
+import { X, Terminal, Sparkles, Bell, Map as MapIcon, ShoppingCart, KeyRound, TrendingUp, Sun, Moon } from 'lucide-react';
 import { ViewState } from '../types';
 import { getActiveProvider } from '../services/keyStorageService';
 import { AppMark, PDLogo } from './Brand';
@@ -12,6 +12,9 @@ interface SideDrawerProps {
   onOpenDiagnostics: () => void;
   isAdmin?: boolean;
   onOpenMaster?: () => void;
+  onQuotes?: () => void;
+  theme?: string;
+  onToggleTheme?: () => void;
 }
 
 interface DrawerItem {
@@ -35,7 +38,7 @@ const PROVIDER_LABEL: Record<string, string> = { gemini: 'Google Gemini', anthro
 // Menu lateral estilo apps de finanças de referência: cabeçalho com a marca,
 // seções agrupadas com título pequeno, item ativo com fundo destacado.
 // Não repete a navegação do topo/rodapé: abre por cima de qualquer tela, via o ícone de menu no cabeçalho.
-const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, view, setView, onOpenDiagnostics, isAdmin, onOpenMaster }) => {
+const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, view, setView, onOpenDiagnostics, isAdmin, onOpenMaster, onQuotes, theme, onToggleTheme }) => {
   const activeProvider = getActiveProvider();
 
   const go = (id: ViewState) => {
@@ -90,6 +93,25 @@ const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, view, setView,
               </div>
             </div>
           ))}
+          {(onQuotes || onToggleTheme) && (
+            <div>
+              <h3 className="px-3 mb-2 text-[11px] font-bold tracking-[0.04em] text-zinc-500">Mais</h3>
+              <div className="space-y-1">
+                {onQuotes && (
+                  <button onClick={() => { onQuotes(); onClose(); }} className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all text-left text-zinc-300 hover:bg-white/5">
+                    <TrendingUp className="w-4.5 h-4.5 shrink-0 text-zinc-500" />
+                    <span className="text-[13px] font-bold tracking-tight">Cotação do mercado</span>
+                  </button>
+                )}
+                {onToggleTheme && (
+                  <button onClick={() => { onToggleTheme(); onClose(); }} data-testid="drawer-theme" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all text-left text-zinc-300 hover:bg-white/5">
+                    {theme === 'dark' ? <Sun className="w-4.5 h-4.5 shrink-0 text-zinc-500" /> : <Moon className="w-4.5 h-4.5 shrink-0 text-zinc-500" />}
+                    <span className="text-[13px] font-bold tracking-tight">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           {isAdmin && onOpenMaster && (
             <div>
               <h3 className="px-3 mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500">Administrador</h3>

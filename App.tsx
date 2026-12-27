@@ -86,7 +86,7 @@ import WebLoginGate from './components/WebLoginGate';
 import AdminDashboard from './components/AdminDashboard';
 import { STORAGE_FULL_EVENT } from './services/storageGuard';
 import { AppMark, BrandName } from './components/Brand';
-import { HomeShortcuts } from './components/V2Extras';
+import { HomeShortcuts, EmptyHome } from './components/V2Extras';
 
 import { normalizeReceiptList } from './services/receiptNumbers';
 const LUXURY_COLORS = [
@@ -1466,6 +1466,9 @@ const App: React.FC = () => {
         onOpenDiagnostics={() => setIsDiagnosticOpen(true)}
         isAdmin={master.isAdmin}
         onOpenMaster={() => { setSettingsInitialTab('master'); setView('settings'); }}
+        onQuotes={() => { setReportsSection('quotes'); setView('reports'); }}
+        theme={theme}
+        onToggleTheme={() => switchThemeWave(theme === 'dark' ? 'light' : 'dark', setTheme)}
       />
 
       <main className="app-main flex-1 overflow-y-auto custom-scrollbar">
@@ -1488,15 +1491,18 @@ const App: React.FC = () => {
                         )
                     ) : (
                         <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-luxury-gold/30 bg-luxury-gold/10 pl-4 pr-2 py-2.5" data-testid="restore-hint">
-                            <span className="text-[13px] text-zinc-200 min-w-0">Reinstalou o app? Entre na sua conta e seus cupons e sua chave de IA voltam sozinhos.</span>
+                            <span className="text-[13px] text-zinc-200 min-w-0">Reinstalou? Entre e seus cupons voltam.</span>
                             <button onClick={goToAccount} className="shrink-0 px-3.5 py-2 rounded-full border border-luxury-gold/40 text-xs font-bold text-luxury-gold hover:bg-luxury-gold/15 transition-all">Entrar</button>
                         </div>
                     )
                 )}
                 {view === 'dashboard' && (
-                    <HomeShortcuts alertCount={cloud.unread} onScan={() => setView('scanner')} onManual={() => setView('manual_entry')} onList={() => setView('shopping')} onMap={() => setView('map')} onGoals={() => setView('reports')} onQuotes={() => { setReportsSection('quotes'); setView('reports'); }} onAlerts={() => setView('alerts')} />
+                    <HomeShortcuts onScan={() => setView('scanner')} onManual={() => setView('manual_entry')} onList={() => setView('shopping')} onGoals={() => setView('reports')} />
                 )}
-                {view === 'dashboard' && (
+                {view === 'dashboard' && receipts.length === 0 && (
+                    <EmptyHome onScan={() => setView('scanner')} onManual={() => setView('manual_entry')} />
+                )}
+                {view === 'dashboard' && (receipts.length > 0 || window.innerWidth >= 768) && (
                     <Dashboard 
                       onOpenEstablishment={(name) => { setSelectedEstablishment(name); setView('establishment_detail'); }}
                       receipts={receipts} 
@@ -1648,7 +1654,7 @@ const App: React.FC = () => {
 
       {/* Barra de abas do celular (some em telas médias/grandes, onde o menu do topo aparece) */}
       <nav className="app-tabbar md:hidden fixed bottom-0 inset-x-0 z-50 backdrop-blur-xl border-t border-white/10" style={{ background: 'var(--ek-tab)' }}>
-          <div className="tabbar-grid grid items-end h-[68px] px-1" style={{ gridTemplateColumns: '1.4fr 1.4fr 1.15fr 1fr 1fr 0.8fr' }}>
+          <div className="tabbar-grid grid items-end h-[68px] px-1" style={{ gridTemplateColumns: '1.3fr 1.3fr 1.1fr 1.1fr 1.1fr' }}>
               <MobileTab id="dashboard" label="Início" icon={LayoutDashboard} view={view} setView={setView} />
               <MobileTab id="history" label="Compras" icon={History} view={view} setView={setView} />
               <button onClick={() => setView('scanner')} className="tab-scan flex flex-col items-center justify-end pb-2 -mt-7" aria-label="Escanear cupom">
@@ -1659,11 +1665,6 @@ const App: React.FC = () => {
               </button>
               <MobileTab id="reports" label="Análises" icon={BarChart3} view={view} setView={setView} />
               <MobileTab id="settings" label="Ajustes" icon={Settings} view={view} setView={setView} />
-              {/* tema no rodapé: fica perto do polegar e de onde a onda de troca nasce */}
-              <button onClick={() => switchThemeWave(theme === 'dark' ? 'light' : 'dark', setTheme)} className="relative flex flex-col items-center justify-center gap-1 h-full min-h-[44px] active:scale-95 transition-transform" aria-label="Alternar tema" data-testid="tab-theme">
-                  {theme === 'dark' ? <Sun className="w-[22px] h-[22px] text-zinc-400" /> : <Moon className="w-[22px] h-[22px] text-zinc-400" />}
-                  <span className="text-xs font-semibold leading-none text-zinc-400">Tema</span>
-              </button>
           </div>
       </nav>
 

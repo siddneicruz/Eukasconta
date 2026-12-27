@@ -809,7 +809,7 @@ const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onCon
                     aria-haspopup="dialog" aria-label={`Categorias: ${deptLabel}. Alterar`}
                     className="min-w-0 flex-1 h-8 px-2.5 rounded-xl flex items-center gap-2 text-left bg-white/[0.03] border border-white/5 hover:bg-white/5 transition-colors">
                     <Filter className="w-4 h-4 text-luxury-gold shrink-0" />
-                    <span className={`truncate text-[11px] font-bold uppercase tracking-[0.02em] ${deptActive ? 'dept-active text-luxury-gold' : 'text-zinc-300'}`}>{deptActive ? deptLabel : 'Categorias'}</span>
+                    <span className={`truncate text-[13px] font-semibold ${deptActive ? 'dept-active text-luxury-gold' : 'text-zinc-300'}`}>{deptActive ? deptLabel : 'Categorias'}</span>
                     <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                 </button>
                 {deptActive && (
@@ -883,7 +883,7 @@ const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onCon
                   <h3 className="text-[10px] text-zinc-500 uppercase tracking-[0.1em] font-bold mb-0.5 flex items-center gap-1.5">
                       <LineChart className="w-3 h-3 text-luxury-gold" /> Evolução de Gastos
                   </h3>
-                  <span className="text-lg md:text-2xl font-serif text-white tracking-tight leading-tight">Gasto dia a dia</span>
+                  <span className="text-lg md:text-2xl font-sans font-bold text-white tracking-tight leading-tight">Gasto dia a dia</span>
                   <span className="text-[11px] md:text-xs text-zinc-500 mt-0.5" data-testid="timeline-caption">{series.caption}</span>
               </div>
           </div>
@@ -1033,7 +1033,7 @@ const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onCon
       </div>
       {/* Cabeçalho das cotações */}
       <div className="mt-8 md:mt-12 px-1" data-testid="home-market-head">
-          <h2 className="text-lg md:text-xl font-serif font-bold text-white">Acompanhe os preços do mercado</h2>
+          <h2 className="text-lg md:text-xl font-sans font-bold text-white">Acompanhe os preços do mercado</h2>
           <p className="mt-1 text-xs md:text-sm text-zinc-500">Cotações de hoje por item e por loja, para você saber onde comprar mais barato.</p>
       </div>
       {/* Cotação de mercado: duas roletas (categoria e modo de ver) e as tabelas de sempre embaixo */}
