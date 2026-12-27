@@ -4,6 +4,8 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { Receipt } from '../types';
 import { cleanCNPJ } from './productNormalization';
+import { cleanCode, codeKind } from './productCodes';
+import { isOffDept } from './offMarket';
 
 export const cloudAvailable = isSupabaseConfigured;
 
@@ -200,6 +202,35 @@ export const receiptToPayload = (r: Receipt, coords?: Coords) => ({
 
 export const contributeReceipt = (r: Receipt, coords?: Coords): Promise<ContributeResult> =>
   rpc<ContributeResult>('contribute_receipt', { p: receiptToPayload(r, coords) });
+
+/* ───────────────────────── fila de problemas de leitura (só o administrador vê) ───────────────────────── */
+
+export interface ReadIssue { kind: 'ean_suspeito' | 'codigo_parcial' | 'ean_nao_encontrado' | 'sem_cadastro'; code: string; description: string; store_key: string; store_name: string; city: string; uf: string; category: string }
+
+// Só o que ajuda a corrigir a leitura: código, nome do item, loja e cidade. Nunca preço, quantidade, data nem quem comprou.
+export const receiptToIssues = (r: Receipt): ReadIssue[] => {
+  const store_key = cleanCNPJ(r.cnpj);
+  const out: ReadIssue[] = [];
+  for (const i of r.items || []) {
+    if (isOffDept(i.category)) continue;   // gasto fora do mercado não entra na tabela mãe
+    const code = cleanCode(i.code);
+    const k = code ? codeKind(code) : null;
+    let kind: ReadIssue['kind'] | null = null;
+    if (k === 'suspect') kind = 'ean_suspeito';
+    else if (k === 'partial') kind = 'codigo_parcial';
+    else if (i.unmatched) kind = k === 'ean' ? 'ean_nao_encontrado' : 'sem_cadastro';
+    if (!kind) continue;
+    out.push({ kind, code, description: i.description, store_key, store_name: r.establishmentName || '', city: r.city || '', uf: r.state || '', category: i.category || '' });
+    if (out.length >= 100) break;
+  }
+  return out;
+};
+
+export const reportReadIssues = async (r: Receipt): Promise<number> => {
+  const issues = receiptToIssues(r);
+  if (issues.length === 0) return 0;
+  return rpc<number>('report_read_issues', { p_issues: issues });
+};
 
 export const setEstablishmentLocation = (cnpj: string, lat: number, lng: number): Promise<boolean> =>
   rpc<boolean>('set_establishment_location', { p_cnpj: cleanCNPJ(cnpj), p_lat: lat, p_lng: lng });

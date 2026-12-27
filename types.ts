@@ -18,6 +18,8 @@ export interface ReceiptItem {
   eggCount?: number;
   /** Gasto fora do mercado: 'sugerido' = a IA propôs a categoria e a pessoa ainda não confirmou; 'confirmado' = a pessoa escolheu. */
   offState?: 'sugerido' | 'confirmado';
+  /** o app não achou este item na tabela mãe (nem pelo código, nem pelo nome); alimenta a fila de leitura do administrador */
+  unmatched?: boolean;
 }
 
 export interface Receipt {

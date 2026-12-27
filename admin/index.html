@@ -33,7 +33,7 @@ aside h1{font-size:17px;padding:4px 10px 12px}aside button{text-align:left;borde
 aside button.on{background:#1b1b20;color:var(--gold)}aside .sp{flex:1}
 .main{padding:16px 24px 60px;min-width:0}
 .drawer{position:fixed;top:0;right:0;width:min(560px,100%);height:100vh;background:#111114;border-left:1px solid var(--line);padding:18px;overflow:auto;z-index:20;box-shadow:-20px 0 40px rgba(0,0,0,.4)}
-.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;border:1px solid var(--line);color:var(--mut)}.chip.a{color:var(--gold);border-color:var(--gold)}.chip.g{color:var(--grn);border-color:var(--grn)}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;border:1px solid var(--line);color:var(--mut)}.chip.a{color:var(--gold);border-color:var(--gold)}.chip.g{color:var(--grn);border-color:var(--grn)}.chip.r{color:var(--red);border-color:var(--red)}
 tr.cl{cursor:pointer}tr.cl:hover td{background:#18181c}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:860px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.main{padding:12px}}
@@ -81,7 +81,11 @@ const USD=n=>'US$ '+Number(n||0).toFixed(4);
 const DT=s=>s?new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const AGO=s=>{if(!s)return'nunca';const m=(Date.now()-new Date(s))/6e4;return m<2?'agora':m<60?Math.round(m)+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'};
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,y]of Object.entries(a)){if(x==='class')e.className=y;else if(x.startsWith('on'))e.addEventListener(x.slice(2),y);else e.setAttribute(x,y)}for(const c of k.flat())e.append(c instanceof Node?c:String(c??''));return e};
-let D=null,U=null,AUD=null,tab='geral',timer=null,sortKey={},flt={u:'',i:''};
+let D=null,U=null,AUD=null,ISS=null,PRO=null,ST={},SEL=new Set(),tab='geral',timer=null,sortKey={},flt={u:'',i:'',q:'',t:'',s:'ativos'};
+const ATIVOS=['aberto','em_analise','proposto'];
+const TIPO={ean_suspeito:'EAN suspeito (dígito não fecha)',codigo_parcial:'Código com dígito ilegível',ean_nao_encontrado:'EAN válido sem cadastro',sem_cadastro:'Item sem cadastro',categoria_duvidosa:'Categoria duvidosa'};
+const STS={aberto:'Aberto',em_analise:'Em análise',proposto:'Proposto',resolvido:'Resolvido',ignorado:'Ignorado'};
+const ACAO={encaixar_em_no:'Encaixar em categoria',criar_no:'Criar categoria',mover_produto:'Mover produto',vincular_codigo:'Vincular código',cadastrar_produto:'Cadastrar produto'};
 const P={ecpm:5,rate:5.5,users:100,vpu:1};
 const sum=(rows,k)=>rows.reduce((a,r)=>a+Number(r[k]||0),0);
 function merge(rows,key,sums,extra){const m=new Map();for(const r of rows){const k=fold(r[key])+(extra?'|'+fold(r[extra]):'');const c=m.get(k);
@@ -99,11 +103,11 @@ function csv(name,rows){if(!rows||!rows.length){alert('Nada para exportar.');ret
   const a=el('a',{href:URL.createObjectURL(b),download:name});document.body.append(a);a.click();a.remove()}
 const exp=(label,name,rows)=>el('button',{onclick:()=>csv(name,rows)},'⬇ '+label);
 
-const TABS=[['geral','Visão geral'],['usuarios','Usuários'],['consumo','Consumo e custos'],['dados','Dados e taxonomia'],['videos','Vídeos e receita'],['relatorios','Relatórios'],['auditoria','Auditoria']];
+const TABS=[['geral','Visão geral'],['usuarios','Usuários'],['consumo','Consumo e custos'],['dados','Dados e taxonomia'],['fila','Fila de leitura'],['lotes','Lotes de taxonomia'],['videos','Vídeos e receita'],['relatorios','Relatórios'],['auditoria','Auditoria']];
 
-function userRow(u){return{...u,nome:u.nome||'—',email:u.email||'(sem e-mail)',creditos:Number(u.creditos||0),usd:Number(u.usd||0)}}
+function userRow(u){return{...u,status:ST[u.id]||'ativo',nome:u.nome||'—',email:u.email||'(sem e-mail)',creditos:Number(u.creditos||0),usd:Number(u.usd||0)}}
 function render(){if(!D)return;const t=D.totals,v=$('view');v.replaceChildren();
-  $('menu').replaceChildren(...TABS.map(([k,l])=>el('button',{class:k===tab?'on':'',style:'display:block;width:100%',onclick:()=>{tab=k;if(k==='auditoria')loadAudit();render()}},l)));
+  $('menu').replaceChildren(...TABS.map(([k,l])=>el('button',{class:k===tab?'on':'',style:'display:block;width:100%',onclick:()=>{tab=k;if(k==='auditoria')loadAudit();render()}},l+(k==='fila'&&ISS?' ('+ISS.filter(r=>ATIVOS.includes(r.status)).length+')':'')+(k==='lotes'&&PRO?' ('+PRO.filter(r=>r.status==='proposto').length+')':''))));
   $('ttl').textContent=TABS.find(x=>x[0]===tab)[1];
   const reads=sum(D.reads_by_day,'n'),cost=sum(D.reads_by_day,'usd'),tin=sum(D.reads_by_day,'tok_in'),tout=sum(D.reads_by_day,'tok_out'),fails=sum(D.reads_by_day,'falhas');
   const cities=merge(D.by_city,'cidade',['cupons','total'],'uf').sort((a,b)=>b.cupons-a.cupons);
@@ -121,7 +125,7 @@ function render(){if(!D)return;const t=D.totals,v=$('view');v.replaceChildren();
         box('Top classes',null,bars(classes.slice(0,8).map(c=>({l:c.classe,v:c.itens}))))))}
   if(tab==='usuarios'){
     const holder=el('div');const draw=()=>{const f=fold(flt.u);const rows=users.filter(u=>!f||fold(u.email+' '+u.nome).includes(f));
-      holder.replaceChildren(table([{k:'email',h:'Usuário',f:(x,r)=>el('span',{},x,' ',r.papel==='admin'?el('span',{class:'chip a'},'admin'):'')},{k:'nome',h:'Nome'},{k:'plano',h:'Plano'},{k:'criado',h:'Cadastro',f:x=>DT(x).slice(0,8)},
+      holder.replaceChildren(table([{k:'email',h:'Usuário',f:(x,r)=>el('span',{},x,' ',r.papel==='admin'?el('span',{class:'chip a'},'admin'):'',r.status==='suspenso'?el('span',{class:'chip r'},'suspenso'):'')},{k:'nome',h:'Nome'},{k:'plano',h:'Plano'},{k:'criado',h:'Cadastro',f:x=>DT(x).slice(0,8)},
         {k:'ultimo_acesso',h:'Último acesso',f:x=>AGO(x)},{k:'cupons',h:'Cupons',r:1,f:N},{k:'leituras',h:'Leituras',r:1},{k:'usd',h:'Custo US$',r:1,f:x=>x.toFixed(4)},{k:'creditos',h:'Créditos',r:1},{k:'videos',h:'Vídeos',r:1}],rows,openUser))};draw();
     v.append(box('Usuários ('+users.length+')','Clique numa linha para ver o detalhe e agir. Leituras e custo seguem o período escolhido no alto.',
       el('div',{class:'row',style:'margin-bottom:10px'},el('input',{placeholder:'Buscar por e-mail ou nome',style:'min-width:280px',oninput:e=>{flt.u=e.target.value;draw()}}),exp('Exportar CSV','usuarios.csv',users)),holder))}
@@ -145,6 +149,45 @@ function render(){if(!D)return;const t=D.totals,v=$('view');v.replaceChildren();
         box('Produtos sugeridos por usuários ('+D.submissions.length+')',null,table([{k:'ean',h:'EAN'},{k:'nome',h:'Nome'},{k:'marca',h:'Marca'},{k:'status',h:'Status'}],D.submissions)),
         box('Sugestões de taxonomia ('+D.tax_suggestions.length+')',null,table([{k:'nome',h:'Nome'},{k:'caminho',h:'Onde',f:x=>(x||[]).join(' › ')},{k:'produto',h:'Produto'}],D.tax_suggestions)),
         box('Achados do fiscalizador ('+D.findings.length+')','O Claude só sugere; nada muda sem o seu OK.',table([{k:'tipo',h:'Tipo'},{k:'a',h:'A'},{k:'b',h:'B'},{k:'motivo',h:'Motivo'}],D.findings))))}
+  if(tab==='fila'){
+    if(!ISS){v.append(el('div',{class:'sub'},'Carregando…'));return}
+    const q=fold(flt.q),all=ISS.filter(r=>flt.s==='todos'||(flt.s==='ativos'?ATIVOS.includes(r.status):r.status===flt.s));
+    const rows=all.filter(r=>(!flt.t||r.tipo===flt.t)&&(!q||fold(r.descricao+' '+r.codigo+' '+r.loja).includes(q)));
+    const holder=el('div'),info=el('span',{class:'sub'});
+    const cb=(on,fn)=>{const i=el('input',{type:'checkbox'});i.checked=on;i.onchange=fn;return i};
+    const act=async st=>{if(!SEL.size){alert('Marque ao menos um item.');return}
+      const{error}=await sb.rpc('admin_issue_set',{p_ids:[...SEL],p_status:st,p_note:null});if(error){alert(error.message);return}SEL.clear();await load()};
+    const draw=()=>{info.textContent=SEL.size+' marcado(s) · '+rows.length+' na lista';
+      holder.replaceChildren(el('div',{class:'scroll'},el('table',{},
+        el('thead',{},el('tr',{},el('th',{},cb(rows.length>0&&rows.every(r=>SEL.has(r.id)),e=>{rows.forEach(r=>e.target.checked?SEL.add(r.id):SEL.delete(r.id));draw()})),
+          ['Prior.','Tipo','Código','Descrição','Loja','Cidade','Vezes','Usuários','Status','Última','Procurar'].map((h,i)=>el('th',{class:(i===0||i===6||i===7)?'r':''},h)))),
+        el('tbody',{},rows.map(r=>el('tr',{},el('td',{},cb(SEL.has(r.id),e=>{e.target.checked?SEL.add(r.id):SEL.delete(r.id);info.textContent=SEL.size+' marcado(s) · '+rows.length+' na lista'})),
+          el('td',{class:'r'},N(r.prioridade)),el('td',{},TIPO[r.tipo]||r.tipo,r.cadastrado?el('span',{class:'chip g',style:'margin-left:6px'},'já cadastrado'):''),
+          el('td',{},r.codigo||'—'),el('td',{},r.descricao||'—'),el('td',{},r.loja||'—'),el('td',{},(r.cidade||'—')+(r.uf?'/'+r.uf:'')),
+          el('td',{class:'r'},N(r.vezes)),el('td',{class:'r'},N(r.usuarios)),el('td',{},STS[r.status]||r.status),el('td',{},AGO(r.ultima)),
+          el('td',{},el('a',{href:'https://www.google.com/search?q='+encodeURIComponent((r.codigo&&!/[?]/.test(r.codigo)?r.codigo+' ':'')+(r.descricao||'')+' código de barras EAN'),target:'_blank',rel:'noreferrer'},'web ↗'))))))))};draw();
+    const sel=(opts,val,fn)=>{const s=el('select',{onchange:e=>fn(e.target.value)},opts.map(([k,l])=>el('option',{value:k},l)));s.value=val;return s};
+    v.append(box('Fila de problemas de leitura','Ordenada por prioridade (peso do tipo × vezes + 3 × usuários). O Claude lê esta mesma fila direto do banco: no chat, peça "trate a fila" e ele devolve os lotes em "Lotes de taxonomia".',
+      el('div',{class:'row',style:'margin-bottom:10px'},
+        el('input',{placeholder:'Buscar por nome, código ou loja',style:'min-width:260px',value:flt.q,oninput:e=>{flt.q=e.target.value;render()}}),
+        sel([['','Todos os tipos'],...Object.entries(TIPO)],flt.t,x=>{flt.t=x;render()}),
+        sel([['ativos','Em aberto'],...Object.entries(STS),['todos','Todos']],flt.s,x=>{flt.s=x;render()}),
+        exp('CSV','fila-leitura.csv',rows)),
+      el('div',{class:'row',style:'margin-bottom:10px'},info,el('button',{onclick:()=>act('em_analise')},'Em análise'),el('button',{onclick:()=>act('resolvido')},'Resolvido'),el('button',{onclick:()=>act('ignorado')},'Ignorar'),el('button',{onclick:()=>act('aberto')},'Reabrir')),holder))}
+  if(tab==='lotes'){
+    if(!PRO){v.append(el('div',{class:'sub'},'Carregando…'));return}
+    const by=new Map();for(const p of PRO){if(!by.has(p.lote))by.set(p.lote,[]);by.get(p.lote).push(p)}
+    const decide=async(ids,st,q)=>{if(!ids.length)return;if(q&&!confirm(q))return;const{error}=await sb.rpc('admin_proposal_decide',{p_ids:ids,p_status:st});if(error){alert(error.message);return}await load()};
+    v.append(box('Como funciona','O Claude propõe os lotes aqui (item, lugar certo, motivo). Você aprova ou rejeita. Só depois do seu OK ele aplica na tabela mãe, com backup antes e registro na auditoria, e marca o lote como aplicado. Nada muda no banco sem o seu OK.'));
+    if(!by.size)v.append(el('div',{class:'sub',style:'margin-top:12px'},'Nenhum lote ainda. Peça ao Claude, no chat, para tratar a fila de leitura.'));
+    for(const[id,list]of by){const pend=list.filter(p=>p.status==='proposto').map(p=>p.id);const cnt=st=>list.filter(p=>p.status===st).length;
+      v.append(el('div',{style:'margin-top:12px'},box('Lote '+id.slice(0,8)+' · '+DT(list[0].em),
+        'propostos '+cnt('proposto')+' · aprovados '+cnt('aprovado')+' · aplicados '+cnt('aplicado')+' · rejeitados '+cnt('rejeitado'),
+        el('div',{class:'row',style:'margin-bottom:10px'},
+          el('button',{class:'pri',onclick:()=>decide(pend,'aprovado','Aprovar '+pend.length+' proposta(s) deste lote? O Claude só aplica depois, com backup.')},'Aprovar pendentes ('+pend.length+')'),
+          el('button',{onclick:()=>decide(pend,'rejeitado','Rejeitar '+pend.length+' proposta(s) deste lote?')},'Rejeitar pendentes'),exp('CSV','lote-'+id.slice(0,8)+'.csv',list)),
+        table([{k:'acao',h:'Ação',f:x=>ACAO[x]||x},{k:'assunto',h:'Assunto'},{k:'destino',h:'Onde'},{k:'motivo',h:'Motivo'},{k:'status',h:'Status',f:x=>el('span',{class:'chip'+(x==='aplicado'?' g':x==='rejeitado'?' r':x==='aprovado'?' a':'')},x)},
+          {k:'id',h:'',f:(x,r)=>r.status==='proposto'?el('span',{},el('button',{onclick:e=>{e.stopPropagation();decide([x],'aprovado')}},'✓'),' ',el('button',{onclick:e=>{e.stopPropagation();decide([x],'rejeitado')}},'✕')):''}],list))))}}
   if(tab==='videos'){
     const f=(l,k,step)=>el('label',{},l,el('input',{type:'number',min:0,step,value:P[k],oninput:e=>{P[k]=Number(e.target.value)||0;upd()}}));
     const out=el('div',{class:'grid k'});const rpr=reads?cost/reads:0.0019;
@@ -165,11 +208,16 @@ async function openUser(u){const d=$('drawer');d.classList.remove('hide');d.repl
   const apply=async()=>{const n=Number(amt.value);if(!n||n<-100||n>500){msg.textContent='Use um valor entre -100 e 500, diferente de zero.';return}
     if(!confirm((n>0?'Dar ':'Tirar ')+Math.abs(n)+' crédito(s) para '+u.email+'?'))return;msg.textContent='Aplicando…';
     const{error}=await sb.rpc('admin_adjust_credits',{p_user:u.id,p_n:n,p_note:note.value});if(error){msg.textContent='Erro: '+error.message;return}
-    await load();openUser((U||[]).find(x=>x.id===u.id)||u)};
+    await load();openUser(userRow((U||[]).find(x=>x.id===u.id)||u))};
+  const isAdm=u.papel==='admin',susp=u.status==='suspenso',snote=el('input',{placeholder:'Motivo (fica registrado)',style:'flex:1;min-width:160px'}),smsg=el('div',{class:'sub'});
+  const toggle=async()=>{const to=susp?'ativo':'suspenso';if(!confirm((to==='suspenso'?'Suspender ':'Reativar ')+u.email+'?'+(to==='suspenso'?'\nEla perde a leitura por IA e o envio à fila; o login e os dados continuam.':'')))return;smsg.textContent='Aplicando…';
+    const{error}=await sb.rpc('admin_set_user_status',{p_user:u.id,p_status:to,p_note:snote.value});if(error){smsg.textContent='Erro: '+error.message;return}
+    await load();openUser(userRow((U||[]).find(x=>x.id===u.id)||u))};
   d.replaceChildren(el('div',{class:'row',style:'justify-content:space-between'},el('h2',{},u.email),el('button',{onclick:close},'Fechar')),
     el('div',{class:'sub'},(u.nome&&u.nome!=='—'?u.nome+' · ':'')+'cadastro '+DT(u.criado)+' · último acesso '+DT(u.ultimo_acesso)),
     el('div',{class:'grid',style:'grid-template-columns:repeat(3,1fr);margin:12px 0'},card('Cupons',N(u.cupons),N(u.itens)+' itens'),card('Leituras',N(u.leituras),USD(u.usd)),card('Créditos',N(u.creditos),N(u.videos)+' vídeos')),
-    box('Ajustar créditos','Positivo dá, negativo tira. Fica no registro de auditoria.',el('div',{class:'row'},amt,note,el('button',{class:'pri',onclick:apply},'Aplicar')),msg),
+    box('Acesso à conta',isAdm?'Conta de administrador não pode ser suspensa.':(susp?'Conta suspensa: sem leitura por IA.':'Conta ativa.'),isAdm?'':el('div',{class:'row'},snote,el('button',{class:susp?'pri':'',onclick:toggle},susp?'Reativar conta':'Suspender conta')),smsg),
+    el('div',{style:'height:12px'}),box('Ajustar créditos','Positivo dá, negativo tira. Fica no registro de auditoria.',el('div',{class:'row'},amt,note,el('button',{class:'pri',onclick:apply},'Aplicar')),msg),
     el('div',{style:'height:12px'}),box('Últimos cupons',null,table([{k:'quando',h:'Data'},{k:'loja',h:'Loja'},{k:'cidade',h:'Cidade'},{k:'total',h:'Total',r:1,f:x=>BRL(x)}],data.cupons)),
     el('div',{style:'height:12px'}),box('Últimas leituras',null,table([{k:'quando',h:'Quando',f:DT},{k:'tipo',h:'Tipo'},{k:'tok_in',h:'In',r:1,f:N},{k:'tok_out',h:'Out',r:1,f:N},{k:'usd',h:'US$',r:1,f:x=>Number(x||0).toFixed(4)},{k:'ok',h:'OK',f:x=>x===false?'falhou':'ok'}],data.leituras)),
     el('div',{style:'height:12px'}),box('Créditos e vídeos',null,table([{k:'quando',h:'Quando',f:DT},{k:'delta',h:'Δ',r:1},{k:'motivo',h:'Motivo'}],data.creditos)),
@@ -177,9 +225,10 @@ async function openUser(u){const d=$('drawer');d.classList.remove('hide');d.repl
 
 async function loadAudit(){const{data}=await sb.rpc('admin_audit',{p_limit:200});AUD=data||[];render()}
 async function load(){$('err').classList.add('hide');const days=Number($('days').value);
-  const [a,b]=await Promise.all([sb.rpc('admin_dashboard',{p_days:days}),sb.rpc('admin_users',{p_days:days})]);
+  const [a,b,c,d,e]=await Promise.all([sb.rpc('admin_dashboard',{p_days:days}),sb.rpc('admin_users',{p_days:days}),sb.rpc('admin_user_statuses'),sb.rpc('admin_issues',{p_status:'todos',p_limit:1000}),sb.rpc('admin_proposals',{p_status:null})]);
   const error=a.error||b.error;
   if(error){$('err').textContent=error.message.includes('apenas administrador')?'Esta conta não é de administrador.':error.message;$('err').classList.remove('hide');return}
+  ST={};for(const x of(c.data||[]))ST[x.id]=x.status;ISS=d.error?[]:(d.data||[]);PRO=e.error?[]:(e.data||[]);
   D=a.data;U=b.data;$('stamp').textContent='Atualizado às '+new Date(D.generated_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · renova sozinho a cada minuto';render()}
 async function show(){const{data}=await sb.auth.getSession();const ok=!!data.session;
   $('login').classList.toggle('hide',ok);$('app').classList.toggle('hide',!ok);clearInterval(timer);

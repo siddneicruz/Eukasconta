@@ -178,6 +178,7 @@ export const useCloud = ({ receipts, establishments, onGeocoded, onToast }: UseC
         }
         sentIds.add(r.id);
         stats.sent++;
+        void cloud.reportReadIssues(r).catch(() => { /* a fila é um extra: falhar não atrapalha o cupom */ });
 
         let sugs = res.suggestions || [];
         // A loja ainda não tem posição no cadastro: acha pelo endereço uma vez e já busca as sugestões.

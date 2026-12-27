@@ -220,9 +220,9 @@ export const applyMasterToReceipts = (receipts: Receipt[], m: MasterData): Apply
       const category = path.length >= 2 ? `${path[0]} - ${path[1]}` : path[0];
       const k = `${category}\u0001${it.description}`;
       if (!seen.has(k)) { seen.add(k); pins.push({ category, description: it.description, nodeKey: pinKeyFor(ix, id, path, category) }); }
-      if (it.category === category && !it.offState) return it;
+      if (it.category === category && !it.offState && !it.unmatched) return it;
       touched = true; changed++;
-      const { offState: _off, ...rest } = it;
+      const { offState: _off, unmatched: _un, ...rest } = it;
       return { ...rest, category };
     });
     return touched ? { ...r, items } : r;

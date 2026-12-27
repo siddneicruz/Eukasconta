@@ -332,6 +332,7 @@ export const applyRegistry = (input: Receipt, ctx: RegistryContext): RegistryRes
     const hit = findMasterProduct(next.description, storeKey, ctx.masterIndex, next.code);
     if (hit) {
       known++;
+      delete next.unmatched;
       if (hit.by === 'code') {
         byCode++;
         // Nome ilegível: o produto que o código apontou dá o nome ao item (o que saiu da foto fica guardado ao lado).
@@ -354,6 +355,7 @@ export const applyRegistry = (input: Receipt, ctx: RegistryContext): RegistryRes
       }
       if (!next.unitType && hit.master.unitType) next.unitType = hit.master.unitType;
     } else {
+      next.unmatched = true;
       // Item novo: carne trabalhada (linguiça, bacon) não entra como corte de carne
       const fixed = ruleCategoryFor(next.description, next.category, ctx.categories);
       if (fixed) { next.category = fixed; ruled++; }
