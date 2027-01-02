@@ -330,6 +330,7 @@ const App: React.FC = () => {
   }, []);
 
   const [isMobilePreview, setIsMobilePreview] = useState(false);
+  const [homeTap, setHomeTap] = useState(0);
   const [reportsSection, setReportsSection] = useState<'quotes' | 'goals' | undefined>(undefined);
   // o atalho do letreiro abre Análises direto em Cotações; ao sair de Análises volta ao normal
   useEffect(() => { if (view !== 'reports') setReportsSection(undefined); }, [view]);
@@ -1508,6 +1509,7 @@ const App: React.FC = () => {
                 )}
                 {view === 'dashboard' && (receipts.length > 0 || window.innerWidth >= 768) && (
                     <Dashboard 
+                      homeTap={homeTap}
                       onOpenEstablishment={(name) => { setSelectedEstablishment(name); setView('establishment_detail'); }}
                       receipts={receipts} 
                       taxonomy={taxonomy}
@@ -1659,7 +1661,7 @@ const App: React.FC = () => {
       {/* Barra de abas do celular (some em telas médias/grandes, onde o menu do topo aparece) */}
       <nav className="app-tabbar md:hidden fixed bottom-0 inset-x-0 z-50 backdrop-blur-xl border-t border-white/10" style={{ background: 'var(--ek-tab)' }}>
           <div className="tabbar-grid grid items-end h-[68px] px-1" style={{ gridTemplateColumns: '1.3fr 1.3fr 1.15fr 1fr 1fr 0.8fr' }}>
-              <MobileTab id="dashboard" label="Início" icon={LayoutDashboard} view={view} setView={setView} />
+              <MobileTab id="dashboard" label="Início" icon={LayoutDashboard} view={view} setView={(v) => { if (view === 'dashboard') setHomeTap(t => t + 1); setView(v); }} />
               <MobileTab id="history" label="Compras" icon={History} view={view} setView={setView} />
               <button onClick={() => setView('scanner')} className="tab-scan flex flex-col items-center justify-end pb-2 -mt-7" aria-label="Escanear cupom">
                   <span className="w-[60px] h-[60px] rounded-full flex items-center justify-center shadow-lg shadow-black/30" style={{ border: '5px solid var(--ek-bg)', background: 'linear-gradient(135deg,#F5DB88,#DDB94B 55%,#B38A2B)', outline: view === 'scanner' ? '2px solid #DDB94B' : undefined, outlineOffset: view === 'scanner' ? 2 : undefined }}>

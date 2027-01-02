@@ -61,6 +61,8 @@ import { titleCase, properCase, shortLabels, isUnidentifiedName, UNIDENTIFIED_LA
 import { CHART_COLORS, CATEGORY_COLORS } from '../services/chartTheme';
 
 interface DashboardProps {
+  /** sobe a cada toque em "Início" estando no Início: tira o filtro de item e volta ao período anterior */
+  homeTap?: number;
   receipts: Receipt[];
   taxonomy: TaxonomyNode[];
   config: DashboardConfig;
@@ -433,7 +435,7 @@ const CustomTooltip = ({ active, payload }: any) => {
     return null;
 };
 
-const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onConfigChange, onCategoryClick, onScanClick, onHistoryClick, onReportsClick, onQuotesClick, onSettingsClick, onEditIcon, onSelectReceipt, masterProducts = [], establishments = [], onOpenEstablishment }) => {
+const Dashboard: React.FC<DashboardProps> = ({ homeTap = 0, receipts, taxonomy, config, onConfigChange, onCategoryClick, onScanClick, onHistoryClick, onReportsClick, onQuotesClick, onSettingsClick, onEditIcon, onSelectReceipt, masterProducts = [], establishments = [], onOpenEstablishment }) => {
   const setQuickRange = (range: '7d' | '30d' | 'thisMonth' | 'thisYear') => {
       const today = new Date();
       if (range === '7d' || range === '30d') onConfigChange({ ...config, quickFilter: range, month: null });
@@ -501,6 +503,8 @@ const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onCon
   const resetFilters = () => onConfigChange({ year: new Date().getFullYear(), month: new Date().getMonth(), category: null, quickFilter: null, customStartDate: '', customEndDate: '', establishment: null, item: null });
   // Ao escolher um item, o período vira o histórico inteiro (do primeiro cupom até hoje); ao limpar, volta ao período que estava
   const prevPeriodRef = React.useRef<Partial<DashboardConfig> | null>(null);
+  useEffect(() => { if (homeTap && config.item) setItemFilter(null); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [homeTap]);
   const setItemFilter = (f: ItemFilter | null) => {
     if (f && !config.item) {
       prevPeriodRef.current = { year: config.year, month: config.month, months: config.months, quickFilter: config.quickFilter, customStartDate: config.customStartDate, customEndDate: config.customEndDate };
@@ -851,7 +855,7 @@ const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onCon
                 <button
                     onClick={() => setItemFilter(null)}
                     data-testid="item-filter-clear"
-                    className="shrink-0 px-3.5 py-1.5 rounded-full border border-luxury-gold/40 text-xs font-bold text-luxury-gold hover:bg-luxury-gold/15 transition-all"
+                    className="ek-pulse-3 shrink-0 px-3.5 py-1.5 rounded-full border border-luxury-gold/40 text-xs font-bold text-luxury-gold hover:bg-luxury-gold/15 transition-all"
                 >
                     Ver tudo
                 </button>

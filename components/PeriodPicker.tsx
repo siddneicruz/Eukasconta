@@ -32,6 +32,7 @@ const parse = (iso: string): { y: number; m: number; d: number } | null => {
   return { y: Number(mt[1]), m: Number(mt[2]) - 1, d: Number(mt[3]) };
 };
 const br = (iso: string) => { const p = parse(iso); return p ? `${pad(p.d)}/${pad(p.m + 1)}/${p.y}` : ''; };
+const br2 = (iso: string) => { const p = parse(iso); return p ? `${pad(p.d)}/${pad(p.m + 1)}/${String(p.y).slice(2)}` : ''; };
 const brShort = (iso: string) => { const p = parse(iso); return p ? `${pad(p.d)}/${pad(p.m + 1)}` : ''; };
 const dayCount = (a: string, b: string) => {
   const pa = parse(a), pb = parse(b);
@@ -44,8 +45,7 @@ const longDay = (iso: string) => { const p = parse(iso); return p ? `${p.d} de $
 export const periodLabel = (start: string, end: string): string => {
   if (start && end) {
     if (start === end) return br(start);
-    const a = parse(start)!, b = parse(end)!;
-    return a.y === b.y ? `${brShort(start)} – ${br(end)}` : `${br(start)} – ${br(end)}`;
+    return `${br2(start)} – ${br2(end)}`;
   }
   if (start) return `A partir de ${br(start)}`;
   if (end) return `Até ${br(end)}`;
