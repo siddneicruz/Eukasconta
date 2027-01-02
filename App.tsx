@@ -87,6 +87,7 @@ import AdminDashboard from './components/AdminDashboard';
 import { STORAGE_FULL_EVENT } from './services/storageGuard';
 import { AppMark, BrandName } from './components/Brand';
 import { HomeShortcuts, EmptyHome } from './components/V2Extras';
+import HomeSummary from './components/HomeSummary';
 
 import { normalizeReceiptList } from './services/receiptNumbers';
 const LUXURY_COLORS = [
@@ -1501,6 +1502,9 @@ const App: React.FC = () => {
                 )}
                 {view === 'dashboard' && receipts.length === 0 && (
                     <EmptyHome onScan={() => setView('scanner')} onManual={() => setView('manual_entry')} />
+                )}
+                {view === 'dashboard' && receipts.length > 0 && (
+                    <HomeSummary receipts={receipts} onGoals={() => setView('reports')} />
                 )}
                 {view === 'dashboard' && (receipts.length > 0 || window.innerWidth >= 768) && (
                     <Dashboard 
