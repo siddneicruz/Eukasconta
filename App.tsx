@@ -330,7 +330,7 @@ const App: React.FC = () => {
   }, []);
 
   const [isMobilePreview, setIsMobilePreview] = useState(false);
-  const [reportsSection, setReportsSection] = useState<'quotes' | undefined>(undefined);
+  const [reportsSection, setReportsSection] = useState<'quotes' | 'goals' | undefined>(undefined);
   // o atalho do letreiro abre Análises direto em Cotações; ao sair de Análises volta ao normal
   useEffect(() => { if (view !== 'reports') setReportsSection(undefined); }, [view]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -1498,13 +1498,13 @@ const App: React.FC = () => {
                     )
                 )}
                 {view === 'dashboard' && (
-                    <HomeShortcuts onScan={() => setView('scanner')} onManual={() => setView('manual_entry')} onList={() => setView('shopping')} onGoals={() => setView('reports')} />
+                    <HomeShortcuts onScan={() => setView('scanner')} onManual={() => setView('manual_entry')} onList={() => setView('shopping')} onGoals={() => { setReportsSection('goals'); setView('reports'); }} />
                 )}
                 {view === 'dashboard' && receipts.length === 0 && (
                     <EmptyHome onScan={() => setView('scanner')} onManual={() => setView('manual_entry')} />
                 )}
                 {view === 'dashboard' && receipts.length > 0 && (
-                    <HomeSummary receipts={receipts} onGoals={() => setView('reports')} />
+                    <HomeSummary receipts={receipts} onGoals={() => { setReportsSection('goals'); setView('reports'); }} />
                 )}
                 {view === 'dashboard' && (receipts.length > 0 || window.innerWidth >= 768) && (
                     <Dashboard 

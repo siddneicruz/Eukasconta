@@ -82,15 +82,15 @@ const HomeSummary: React.FC<Props> = ({ receipts, onGoals, today = new Date() })
   const diff = s.prevTotal > 0 ? ((s.total - s.prevTotal) / s.prevTotal) * 100 : null;
   const headline = diff === null
     ? `Você gastou ${brl(s.total)} em ${month}`
-    : `Você gastou ${brl(s.total)} em ${month}, ${Math.abs(diff) < 1 ? 'o mesmo que' : `${Math.abs(Math.round(diff))}% ${diff < 0 ? 'a menos que' : 'a mais que'}`} no mesmo período do mês anterior`;
+    : `Você gastou ${brl(s.total)} em ${month}: ${Math.abs(diff) < 1 ? 'igual ao' : `${Math.abs(Math.round(diff))}% ${diff < 0 ? 'abaixo do' : 'acima do'}`} mês anterior`;
   const good = diff !== null && diff <= 0;
 
   const Card: React.FC<{ label: string; value: string; note?: string; tone?: 'good' | 'bad' | 'warn'; onClick?: () => void; t: string }> = ({ label, value, note, tone, onClick, t }) => (
     <button type="button" onClick={onClick} disabled={!onClick} data-testid={t}
-      className="flex flex-col items-start justify-start text-left rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 min-w-0 disabled:cursor-default active:scale-[0.98] transition-transform">
-      <span className="block text-xs text-zinc-400">{label}</span>
-      <span className={`block mt-1 text-2xl font-sans font-bold tracking-tight tabular-nums truncate ${tone === 'good' ? 'text-emerald-400' : tone === 'bad' ? 'text-[#F28468]' : tone === 'warn' ? 'text-luxury-gold' : 'text-white'}`}>{value}</span>
-      {note && <span className="block mt-0.5 text-xs text-zinc-500 leading-snug">{note}</span>}
+      className="flex flex-col items-start justify-start text-left rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5 min-w-0 disabled:cursor-default active:scale-[0.98] transition-transform">
+      <span className="block text-[11px] text-zinc-400">{label}</span>
+      <span className={`block mt-0.5 text-lg font-sans font-bold tracking-tight tabular-nums truncate ${tone === 'good' ? 'text-emerald-400' : tone === 'bad' ? 'text-[#F28468]' : tone === 'warn' ? 'text-luxury-gold' : 'text-white'}`}>{value}</span>
+      {note && <span className="block mt-0.5 text-[11px] text-zinc-500 leading-tight">{note}</span>}
     </button>
   );
 
@@ -99,16 +99,16 @@ const HomeSummary: React.FC<Props> = ({ receipts, onGoals, today = new Date() })
   const goalsNote = s.nGoals === 0 ? 'Toque para criar a primeira' : `${s.nGoals} meta${s.nGoals > 1 ? 's' : ''} · ${s.okGoals} no ritmo`;
 
   return (
-    <section className="mb-6" data-testid="home-summary" aria-label={`Resumo de ${month}`}>
-      <h2 className="font-sans text-xl md:text-2xl font-bold text-white leading-snug tracking-tight mb-3">{headline}</h2>
-      <div className="grid grid-cols-2 gap-3">
+    <section className="mb-4" data-testid="home-summary" aria-label={`Resumo de ${month}`}>
+      <h2 className="font-sans text-base md:text-xl font-bold text-white leading-snug tracking-tight mb-2">{headline}</h2>
+      <div className="grid grid-cols-2 gap-2">
         <Card t="sum-total" label={`Gasto em ${month}`} value={brl(s.total)} note={s.off > 0 ? `Mercado ${brl(s.market)} · fora do mercado ${brl(s.off)}` : 'Tudo em mercado'} />
         <Card t="sum-vs" label="Média por dia" value={brl2(s.perDay)} tone={s.prevPerDay > 0 ? (s.perDay <= s.prevPerDay ? 'good' : 'bad') : undefined}
           note={s.prevPerDay > 0 ? `Mês anterior: ${brl2(s.prevPerDay)} por dia` : `${s.elapsed} dia${s.elapsed > 1 ? 's' : ''} no mês`} />
         <Card t="sum-top" label="Maior categoria" value={s.topName || '—'} note={s.topName ? `${brl(s.topValue)} · ${Math.round((s.topValue / Math.max(1, s.market)) * 100)}% do mercado` : undefined} />
         <Card t="sum-goals" label="Metas do mês" value={goalsValue} tone={s.nGoals ? goalsTone : undefined} note={goalsNote} onClick={onGoals} />
       </div>
-      {diff !== null && <p className={`mt-2 text-xs ${good ? 'text-emerald-400/80' : 'text-zinc-500'}`}>{s.isCurrent ? `Comparado com os primeiros ${s.elapsed} dias do mês anterior (${brl(s.prevTotal)}).` : `Mês anterior inteiro: ${brl(s.prevTotal)}.`}</p>}
+      {diff !== null && <p className={`mt-1.5 text-[11px] ${good ? 'text-emerald-400/80' : 'text-zinc-500'}`}>{s.isCurrent ? `Comparado com os primeiros ${s.elapsed} dias do mês anterior (${brl(s.prevTotal)}).` : `Mês anterior inteiro: ${brl(s.prevTotal)}.`}</p>}
     </section>
   );
 };
