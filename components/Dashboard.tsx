@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { monthInPeriod, monthOn, yearOn } from '../services/monthsSelect';
 import { useMonthPick } from './useMonthPick';
-import { Receipt, DashboardConfig, TaxonomyNode, MasterProduct } from '../types';
+import { Receipt, DashboardConfig, TaxonomyNode, MasterProduct, ItemFilter } from '../types';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, AreaChart, Area, XAxis, YAxis, CartesianGrid, BarChart, Bar, LabelList } from 'recharts';
 import InteractiveDonut from './InteractiveDonut';
 import { groupTotals, kindSplit, spendGroupOf } from '../services/spendGroups';
@@ -499,6 +499,23 @@ const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onCon
   const deptActive = isDeptFilterActive(deptFilter);
   const hasFilters = !!(!isCurrentMonthPeriod(config) || config.establishment || config.item);
   const resetFilters = () => onConfigChange({ year: new Date().getFullYear(), month: new Date().getMonth(), category: null, quickFilter: null, customStartDate: '', customEndDate: '', establishment: null, item: null });
+  // Ao escolher um item, o período vira o histórico inteiro (do primeiro cupom até hoje); ao limpar, volta ao período que estava
+  const prevPeriodRef = React.useRef<Partial<DashboardConfig> | null>(null);
+  const setItemFilter = (f: ItemFilter | null) => {
+    if (f && !config.item) {
+      prevPeriodRef.current = { year: config.year, month: config.month, months: config.months, quickFilter: config.quickFilter, customStartDate: config.customStartDate, customEndDate: config.customEndDate };
+      const first = receipts.map(r => r.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0] || '';
+      const today = new Date(); const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      onConfigChange({ ...config, item: f, quickFilter: 'custom', month: null, months: undefined, customStartDate: first, customEndDate: iso });
+      return;
+    }
+    if (!f && config.item && prevPeriodRef.current) {
+      const back = prevPeriodRef.current; prevPeriodRef.current = null;
+      onConfigChange({ ...config, ...back, item: null });
+      return;
+    }
+    onConfigChange({ ...config, item: f });
+  };
   // Partes que só aparecem com a barra aberta no celular (no computador e no celular deitado ficam sempre)
   const moreCls = filtersOpen ? 'flex' : 'hidden md:flex ls:flex';
   const { aliasOf, nameOf, keyOf, typeOf } = useStoreNames();
@@ -832,7 +849,7 @@ const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onCon
                     </span>
                 </span>
                 <button
-                    onClick={() => onConfigChange({ ...config, item: null })}
+                    onClick={() => setItemFilter(null)}
                     data-testid="item-filter-clear"
                     className="shrink-0 px-3.5 py-1.5 rounded-full border border-luxury-gold/40 text-xs font-bold text-luxury-gold hover:bg-luxury-gold/15 transition-all"
                 >
@@ -862,7 +879,7 @@ const Dashboard: React.FC<DashboardProps> = ({ receipts, taxonomy, config, onCon
               receipts={receipts}
               masters={masterProducts}
               selected={config.item || null}
-              onSelect={(f) => onConfigChange({ ...config, item: f })}
+              onSelect={(f) => setItemFilter(f)}
               placeholder="Buscar item (ex.: cebola, leite, arroz)"
               testId="item-search"
           />
