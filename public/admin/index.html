@@ -126,7 +126,7 @@ function render(){if(!D)return;const t=D.totals,v=$('view');v.replaceChildren();
   if(tab==='usuarios'){
     const holder=el('div');const draw=()=>{const f=fold(flt.u);const rows=users.filter(u=>!f||fold(u.email+' '+u.nome).includes(f));
       holder.replaceChildren(table([{k:'email',h:'Usuário',f:(x,r)=>el('span',{},x,' ',r.papel==='admin'?el('span',{class:'chip a'},'admin'):'',r.status==='suspenso'?el('span',{class:'chip r'},'suspenso'):'')},{k:'nome',h:'Nome'},{k:'plano',h:'Plano'},{k:'criado',h:'Cadastro',f:x=>DT(x).slice(0,8)},
-        {k:'ultimo_acesso',h:'Último acesso',f:x=>AGO(x)},{k:'cupons',h:'Cupons',r:1,f:N},{k:'leituras',h:'Leituras',r:1},{k:'usd',h:'Custo US$',r:1,f:x=>x.toFixed(4)},{k:'creditos',h:'Créditos',r:1},{k:'videos',h:'Vídeos',r:1}],rows,openUser))};draw();
+        {k:'ultimo_acesso',h:'Última atividade',f:x=>AGO(x)},{k:'cupons',h:'Cupons',r:1,f:N},{k:'leituras',h:'Leituras',r:1},{k:'usd',h:'Custo US$',r:1,f:x=>x.toFixed(4)},{k:'creditos',h:'Créditos',r:1},{k:'videos',h:'Vídeos',r:1}],rows,openUser))};draw();
     v.append(box('Usuários ('+users.length+')','Clique numa linha para ver o detalhe e agir. Leituras e custo seguem o período escolhido no alto.',
       el('div',{class:'row',style:'margin-bottom:10px'},el('input',{placeholder:'Buscar por e-mail ou nome',style:'min-width:280px',oninput:e=>{flt.u=e.target.value;draw()}}),exp('Exportar CSV','usuarios.csv',users)),holder))}
   if(tab==='consumo'){
@@ -214,7 +214,7 @@ async function openUser(u){const d=$('drawer');d.classList.remove('hide');d.repl
     const{error}=await sb.rpc('admin_set_user_status',{p_user:u.id,p_status:to,p_note:snote.value});if(error){smsg.textContent='Erro: '+error.message;return}
     await load();openUser(userRow((U||[]).find(x=>x.id===u.id)||u))};
   d.replaceChildren(el('div',{class:'row',style:'justify-content:space-between'},el('h2',{},u.email),el('button',{onclick:close},'Fechar')),
-    el('div',{class:'sub'},(u.nome&&u.nome!=='—'?u.nome+' · ':'')+'cadastro '+DT(u.criado)+' · último acesso '+DT(u.ultimo_acesso)),
+    el('div',{class:'sub'},(u.nome&&u.nome!=='—'?u.nome+' · ':'')+'cadastro '+DT(u.criado)+' · última atividade '+DT(u.ultimo_acesso)+' · último login '+DT(u.ultimo_login)),
     el('div',{class:'grid',style:'grid-template-columns:repeat(3,1fr);margin:12px 0'},card('Cupons',N(u.cupons),N(u.itens)+' itens'),card('Leituras',N(u.leituras),USD(u.usd)),card('Créditos',N(u.creditos),N(u.videos)+' vídeos')),
     box('Acesso à conta',isAdm?'Conta de administrador não pode ser suspensa.':(susp?'Conta suspensa: sem leitura por IA.':'Conta ativa.'),isAdm?'':el('div',{class:'row'},snote,el('button',{class:susp?'pri':'',onclick:toggle},susp?'Reativar conta':'Suspender conta')),smsg),
     el('div',{style:'height:12px'}),box('Ajustar créditos','Positivo dá, negativo tira. Fica no registro de auditoria.',el('div',{class:'row'},amt,note,el('button',{class:'pri',onclick:apply},'Aplicar')),msg),
